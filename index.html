@@ -304,13 +304,6 @@ label.c span small{display:block;font-size:11px;color:var(--ink2);line-height:1.
 /* 81マス（9×9）。ますを 大きく して、紙 いっぱいに 使う */
 .masu.n9 td,.masu.n9 th{width:17.6mm;height:20.9mm}
 .masu.n9 .corner{font-size:8.2mm}
-/* わり算（ますの 中に わられる数）。見出しの 行が ない ぶん 高く する */
-/* 上の 見出し 1行＋ます 9行。9列で 紙の はばを つかう */
-.masu.div td,.masu.div th{width:19.6mm;height:21.5mm}
-.masu.div thead th{height:15mm;font-size:6.6mm}
-.masu.div td{position:relative;text-align:left;vertical-align:top}
-.masu.div td .dd{display:block;padding:1.4mm 0 0 1.8mm;font-size:5.6mm;font-weight:700}
-.masu.div td .v{position:absolute;right:2.2mm;bottom:1.6mm}
 
 /* ---------- せまい画面 ---------- */
 @media (max-width:900px){
@@ -2274,17 +2267,12 @@ function makeSet(st){
   }
   return out;
 }
-/* マス計算で できる 計算。題も 見出しも ここから 出すので、表と 食いちがわない。
-   わり算は ぜんぶ わりきれる ように する。見出しを 2つとも わる数・
-   わられる数に すると、たての 数が よこの 1〜9 ぜんぶで わりきれないと
-   いけない（そんな 数は 2520 の 倍数 しか ない）。そこで わり算だけ
-   形を かえる。たての 見出しが わる数（÷1〜÷9）、ますの 中に
-   わられる数を 先に 書いて おき、子どもは 商を 書く。
-   わられる数は わる数 × 1〜9 なので かならず わりきれ、商は 1〜9。
-   商の ならびは ラテン方格（どの 行にも どの 列にも 1〜9 が 1回ずつ）に
-   して あるので、1まいで 九九の わり算 81こ が ちょうど 1回ずつ 出る。
-   小数と 正負の数の わり算は 出さない（整数だけ）。 */
-var MASUOPS = ["+","-","*","/"];
+/* マス計算で できる 計算は たし算・ひき算・かけ算。題も 見出しも ここから
+   出すので、表と 食いちがわない。わり算は いちど 入れたが はずした
+   （答えが 1〜9 だけで、ならびから 当てられて しまう）。わり算が えらばれて
+   いる ときは たし算に もどす。前に 刷った わり算の 紙の QR は、
+   さいてん側が これまで どおり 読む。 */
+var MASUOPS = ["+","-","*"];
 function masuOp(ops){
   var i;
   for(i=0;i<(ops||[]).length;i++) if(MASUOPS.indexOf(ops[i])>=0) return ops[i];
@@ -2304,8 +2292,6 @@ function masuSize(st){ return 9; }
    2まい 出す。数も こたえも 同じで、見出しの 置き場所だけ ちがう。
    QR は 1まいずつ 別に つくる（読んだ 先の 表も 同じ むきに なる）。 */
 function masuSides(st){
-  /* わり算は わる数が 上の 見出し。手で かくれない ので むきは 1つだけ */
-  if(st && masuOp(st.ops)==="/") return ["r"];
   var v = st && st.mside;
   return v==="both" ? ["r","l"] : (v==="l" ? ["l"] : ["r"]);
 }
@@ -2314,21 +2300,9 @@ function masuLabel(st){
   return T(n+"マス", n+" squares");
 }
 function masuRound(x){ return Math.round(x*100)/100; }        /* 0.1+0.2 の ずれを 消す */
-function masuAns(op,x,y){
-  if(op==="/") return Math.floor(x/y);                        /* 商。あまりは masuRem */
-  return masuRound(op==="+" ? x+y : op==="-" ? x-y : x*y);
-}
-function masuRem(x,y){ return x - Math.floor(x/y)*y; }
-/* こたえの 書き方。わり算は「7…3」（7 あまり 3）。わりきれる ときは 商だけ */
-function masuAnsText(op,x,y){
-  if(op!=="/") return mnum(masuAns(op,x,y));
-  var r = masuRem(x,y);
-  return masuAns(op,x,y) + (r ? "…"+r : "");
-}
-function masuKind(st){
-  if(masuOp(st.ops)==="/") return "int";                      /* わり算は 整数だけ */
-  return ({dec:"dec",neg:"neg"})[st.mkind] || "int";
-}
+function masuAns(op,x,y){ return masuRound(op==="+" ? x+y : op==="-" ? x-y : x*y); }
+function masuAnsText(op,x,y){ return mnum(masuAns(op,x,y)); }
+function masuKind(st){ return ({dec:"dec",neg:"neg"})[st.mkind] || "int"; }
 function makeMasu(st){
   var rand = mulberry((st.seed*40503+7) % 4294967296);
   var op = masuOp(st.ops), kind = masuKind(st), N = masuSize(st), i;
@@ -2341,17 +2315,6 @@ function makeMasu(st){
     var pool = [], k;
     for(k=lo;k<=hi;k++) if(z || k!==0) pool.push(k);
     return shuffle(pool).slice(0,N);
-  }
-  if(op==="/"){
-    /* わる数は 上の 見出し（列ごと）。商 q(i,j) = Q[(k_i + p_j) mod 9]。
-       Q・k・p は どれも ならびかえ なので、どの 列（1つの わる数）にも
-       どの 行にも 商 1〜9 が 1回ずつ 入る。 */
-    var divs = shuffle([1,2,3,4,5,6,7,8,9]);
-    var Q = shuffle([1,2,3,4,5,6,7,8,9]), kk = shuffle([0,1,2,3,4,5,6,7,8]),
-        pp = shuffle([0,1,2,3,4,5,6,7,8]);
-    var quots = [0,1,2,3,4,5,6,7,8].map(function(ri){
-      return pp.map(function(pj){ return Q[(kk[ri]+pj)%9]; }); });
-    return {op:"/", top:true, cols:divs, rows:[], quots:quots, lefty:false, kind:"int"};
   }
   var cols, rows;
   if(kind==="dec"){
@@ -2374,14 +2337,9 @@ function makeMasu(st){
     /* ひき算は たてを ずらして こたえを マイナスに しない。ずらす はばは
        よこの いちばん 大きい 数（0あり=9 なら 10、0なし=N なら N）。 */
     var sh = z ? 10 : N;
-    if(op==="/"){
-      cols = pickN(1,N);                                      /* わる数 1〜N（0 では われない） */
-      rows = pickN(10,89);                                    /* わられる数 */
-    } else {
-      cols = z ? pickN(0,9) : pickN(1,N);
-      rows = op==="-" ? (z ? pickN(10,19) : pickN(1+sh,N+sh))
-                      : (z ? pickN(0,9)   : pickN(1,N));
-    }
+    cols = z ? pickN(0,9) : pickN(1,N);
+    rows = op==="-" ? (z ? pickN(10,19) : pickN(1+sh,N+sh))
+                    : (z ? pickN(0,9)   : pickN(1,N));
   }
   return {op:op, cols:cols, rows:rows, lefty:masuSides(st)[0]==="l", kind:kind};
 }
@@ -2490,22 +2448,6 @@ function masuHTML(m){
      左手で 書くと 手が ペンの 左を おおうので、左はしの 見出しが
      見えなく なる。数字も こたえも 変えず、置き場所だけ 変える。 */
   var lz = !!m.lefty, nc = m.cols.length, nr = m.rows.length, c, r;
-  if(m.quots){
-    /* わり算: 上の 見出しが わる数、ますの 中に わられる数。商を 書く。
-       見出しが 上に あるので、どちらの 手で 書いても かくれない。 */
-    var hd = '<table class="masu div"><thead><tr>';
-    for(c=0;c<nc;c++) hd += '<th>÷'+m.cols[c]+'</th>';
-    hd += '</tr></thead><tbody>';
-    for(r=0;r<m.quots.length;r++){
-      hd += '<tr>';
-      for(c=0;c<nc;c++){
-        var q = m.quots[r][c];
-        hd += '<td><span class="dd">'+(m.cols[c]*q)+'</span><span class="v">'+q+'</span></td>';
-      }
-      hd += '</tr>';
-    }
-    return hd+'</tbody></table>';
-  }
   var corner = '<th class="corner">'+OPSIGN[m.op]+'</th>';
   var head = '';
   for(c=0;c<nc;c++) head += '<th>'+mnum(m.cols[c])+'</th>';
@@ -2578,9 +2520,8 @@ function hint(st,qs){
   if(st.type==="masu"){
     var mop = masuOp(st.ops);
     var mb = [masuLabel(st), opNameJa(mop)];
-    /* 向きの ある 計算は、どちらから どちらを ひく／わるかを 紙に 書く */
+    /* 向きの ある 計算は、どちらから どちらを ひくかを 紙に 書く */
     if(mop==="-") mb.push(T("たて − よこ","row − column"));
-    if(mop==="/") mb.push(T("ますの 数 ÷ 上の 数","square ÷ top number"), T("商を 書く","write the quotient"));
     /* 「両方」の ときは 1まいずつ むきが ちがう ので、その 紙の 表を 見る */
     var lz = qs && qs.masu ? !!qs.masu.lefty : masuSides(st)[0]==="l";
     if(st.mkind==="dec") mb.push(T("小数","decimals"));
@@ -2693,12 +2634,6 @@ function sheetPayload(st,qs,sheet){
 /* マス計算の QR。マイナスの 「-」と 区切りの 「-」が ぶつかる ので、
    区切りを 「,」に して 版を 5に した。前に 刷った 紙（版2）も 読める。 */
 function masuPayload(st,m){
-  /* わり算（版7）: 7*No.*上の わる数 9けた*商 81けた（行ごと）。ぜんぶ 1〜9 なので
-     区切りなし。版6 は わる数が たての 見出しだった ころの 紙（さいてん側は 両方 読む）。 */
-  if(m.quots){
-    return ["7", st.seed, m.cols.join(""),
-            m.quots.map(function(r){ return r.join(""); }).join("")].join("*");
-  }
   var f = ["5", st.seed, OPC[m.op]||"m", m.cols.join(","), m.rows.join(",")];
   var flag = (m.lefty ? "L" : "");
   if(flag) f.push(flag);
@@ -2878,7 +2813,7 @@ function render(depth){
       var stk = sk ? Object.assign({}, st, {seed: sheetSeed(st.seed, sk)}) : st;
       if(sk) m = makeMasu(stk);
       for(si=0; si<sides.length; si++){
-        mm = {op:m.op, top:m.top, cols:m.cols, rows:m.rows, quots:m.quots, kind:m.kind, lefty:sides[si]==="l"};
+        mm = {op:m.op, cols:m.cols, rows:m.rows, kind:m.kind, lefty:sides[si]==="l"};
         papers += paper(stk, masuHTML(mm), extra, "masu", {masu:mm});
       }
     }
@@ -3212,7 +3147,7 @@ function syncUI(){
   if(isMasu) st.ops = [masuOp(st.ops)];
   document.getElementById("g-ops").hidden = ops.length===0;
   [].forEach.call(document.querySelectorAll("#ops button"),function(b){
-    var ok = ops.indexOf(b.dataset.v)>=0;
+    var ok = ops.indexOf(b.dataset.v)>=0 && !(isMasu && b.dataset.v==="/");
     b.disabled = !ok;
     b.setAttribute("aria-pressed", st.ops.indexOf(b.dataset.v)>=0 ? "true":"false");
   });
@@ -3234,19 +3169,15 @@ function syncUI(){
   document.getElementById("g-neg").hidden    = !has("neg");
   document.getElementById("g-eq").hidden     = !has("eq");
   document.getElementById("g-count").hidden  = isMasu;
-  /* わり算は 見出しが 上なので むきの えらびは いらない */
-  document.getElementById("g-lefty").hidden  = !isMasu || masuOp(st.ops)==="/";
+  document.getElementById("g-lefty").hidden  = !isMasu;
   [].forEach.call(document.querySelectorAll("#mside button"),function(b){
     b.setAttribute("aria-pressed", b.dataset.v===st.mside ? "true":"false"); });
   document.getElementById("g-mkind").hidden  = !isMasu;
-  /* わり算は 整数だけ。小数・正負の数は おせない ように する */
-  var mdiv = isMasu && masuOp(st.ops)==="/";
-  if(mdiv) st.mkind = "int";
   [].forEach.call(document.querySelectorAll("#mkind button"),function(b){
-    b.disabled = mdiv && b.dataset.v!=="int";
+    b.disabled = false;
     b.setAttribute("aria-pressed", b.dataset.v===st.mkind ? "true":"false"); });
   /* えらんだ ものに 合わせて、表の 数の 目やすを 書きかえる */
-  document.getElementById("mk-int").textContent = mdiv ? "九九の わり算" : "1〜9";
+  document.getElementById("mk-int").textContent = "1〜9";
   document.getElementById("mk-dec").textContent = "0.1〜9";
   document.getElementById("mk-neg").textContent = "−9〜9";
 
