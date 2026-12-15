@@ -682,7 +682,7 @@ function askPersist(){
 var U = {
   int:{ja:"整数の 四則",g:[4],c:"calc"}, hole:{ja:"虫食い算",g:[4,5],c:"calc"},
   mixed:{ja:"四則混合（かっこ）",g:[4],c:"calc"}, round:{ja:"がい数",g:[4],c:"calc"},
-  bignum:{ja:"大きい 数",g:[4],c:"calc"}, dfmix:{ja:"分数と 小数の 混合計算",g:[6],c:"calc"},
+  bignum:{ja:"大きい 数",g:[],c:"calc"}, dfmix:{ja:"分数と 小数の 混合計算",g:[6],c:"calc"},
   daihyo:{ja:"代表値",g:[6],c:"calc"}, prime:{ja:"素因数分解",g:[7],c:"calc"},
   tri3:{ja:"二等辺三角形・正三角形",g:[],c:"fig"}, quad4:{ja:"垂直・平行と 四角形",g:[4],c:"fig"},
   poly5:{ja:"多角形・正多角形",g:[5],c:"fig"}, sym6:{ja:"線対称・点対称",g:[6],c:"fig"},
@@ -713,7 +713,7 @@ var PRE = {
   perim:["int"], arect:["int"], atri:["arect"], angle5:["angle4"], circum:["dec"],
   vol5:["arect"], acirc:["circum"], vol6:["vol5","acirc"], angle7:["angle5"],
   sector:["acirc"], vol7:["vol6"],
-  bignum:["int"], dfmix:["frac","dec"], daihyo:["dec"], prime:["int","divisor"],
+  dfmix:["frac","dec"], daihyo:["dec"], prime:["int","divisor"],
   quad4:["int"], poly5:["angle5"], sym6:["poly5"],
   scale6:["ratioc"], surf7:["vol6","circum"],
   warith:["int"], wunit:["int"], wspeed:["wunit"], wratio:["ratioc"],
@@ -1257,7 +1257,7 @@ function advise(recs){
   if(!weakCount && total>=12){
     var gs = {}; ids.forEach(function(id){ gs[byU[id].g] = 1; });
     var g = Object.keys(gs).map(Number).sort(function(a,b){return a-b;}).pop();
-    var order = ["int","bignum","hole","dec","frac","dfmix","mixed","divisor","prime",
+    var order = ["int","hole","dec","frac","dfmix","mixed","divisor","prime",
                  "unit","ratioc","hi","daihyo","letter","prop","neg","eq"];
     if(g){
       var rest = Object.keys(U).filter(function(id){ return U[id].g.indexOf(g)>=0 && !byU[id]; })

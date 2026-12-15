@@ -1714,35 +1714,6 @@ function uWEq(rand,o){
    たしたぶん（内容系統一覧表の 穴うめ）
    ========================================================== */
 
-/* 大きい数（小3＝1億まで／小4＝億・兆）*/
-function uBigNum(rand,o){
-  var k = cyc(["tou","waru","atsume"],o), big = o.grade>=4;
-  var base = big ? pick(rand,[100000000,1000000000000]) : pick(rand,[10000,100000,1000000]);
-  var unitJa = {10000:"1万",100000:"10万",1000000:"100万",100000000:"1億",1000000000000:"1兆"}[base];
-  var unitEn = {10000:"10 thousand",100000:"100 thousand",1000000:"1 million",
-                100000000:"100 million",1000000000000:"1 trillion"}[base];
-  if(k==="atsume"){
-    var c = ri(rand,2,9)*10 + ri(rand,1,9), v = c*base;
-    return {kind:"calc", long:true, sub:"k", key:"bn3"+v+"_"+base,
-      ex:T(v+" は "+unitJa+" を 何こ あつめた 数ですか。",
-           "How many "+unitEn+"s make "+v+"?"),
-      eq:"", ans:String(c)};
-  }
-  var n = big ? ri(rand,12,987)*1000000 : ri(rand,12,987)*100;
-  if(k==="tou"){
-    var t = pick(rand,[10,100,1000]);
-    return {kind:"calc", long:true, sub:"g", key:"bn1"+n+"_"+t,
-      ex:T(n+" を "+t+"倍 した 数は。", "What is "+n+" multiplied by "+t+"?"),
-      eq:"", ans:String(n*t)};
-  }
-  var d = pick(rand,[10,100]);
-  while(n % d !== 0) n *= 10;
-  return {kind:"calc", long:true, sub:"d", key:"bn2"+n+"_"+d,
-    ex:T(n+" を "+d+" で わった 数（"+(d===10?"1/10":"1/100")+"）は。",
-         "What is "+n+" divided by "+d+"?"),
-    eq:"", ans:String(n/d)};
-}
-
 /* 分数・小数・整数の 混合計算（小6・中1）*/
 function uDfMix(rand,o){
   var DEC = [[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[1,10],[3,10],[7,10],[1,20]];
@@ -1872,27 +1843,10 @@ function triSideSVG(x,y,z){
 
 /* 垂直・平行と 四角形（小4）*/
 function uQuad4(rand,o){
-  var k = cyc(["name","perim","side"],o);
+  /* 図形の 名まえを 当てる 問題は 出さない（長さを 求める 問題だけ） */
+  var k = cyc(["perim","side"],o);
   var w = ri(rand,4,14), h = ri(rand,3,12);
   if(w===h) h = h<12 ? h+1 : h-1;
-  if(k==="name"){
-    var t = pick(rand,["para","rhom","trap","rect","squa"]);
-    var q = {para:T("むかい合う 2くみの へんが 平行で、へんの 長さは となりどうし ちがいます。",
-                    "Both pairs of opposite sides are parallel, and neighbouring sides differ in length."),
-             rhom:T("むかい合う 2くみの へんが 平行で、4つの へんの 長さが みんな 同じです。",
-                    "Both pairs of opposite sides are parallel and all four sides are the same length."),
-             trap:T("むかい合う へんの うち、1くみだけが 平行です。",
-                    "Only one pair of opposite sides is parallel."),
-             rect:T("4つの 角が みんな 直角で、へんの 長さは となりどうし ちがいます。",
-                    "All four angles are right angles, and neighbouring sides differ in length."),
-             squa:T("4つの 角が みんな 直角で、4つの へんの 長さが みんな 同じです。",
-                    "All four angles are right angles and all four sides are the same length.")}[t];
-    return {kind:"fig", tid:"quad_name", key:"q4n"+t, fig:quadSVG(t),
-      q: ask(q+"この 四角形の 名まえは。", q+" What is this quadrilateral called?"),
-      ans: {para:T("平行四辺形","parallelogram"), rhom:T("ひし形","rhombus"),
-            trap:T("台形","trapezium"), rect:T("長方形","rectangle"),
-            squa:T("正方形","square")}[t]};
-  }
   if(k==="perim"){
     var rh = rand()<0.4;
     if(rh) return {kind:"fig", tid:"quad_perim", key:"q4pr"+w, fig:quadSVG("rhom"),
@@ -2031,7 +1985,6 @@ var UNITS = [
   /* 計算 */
   {id:"int",     cat:"calc", g:[4],       ja:"整数の 四則",           en:"Whole numbers",        gen:uInt,   forms:["yoko","hissan","masu"], ops:1, opts:["digits","carry","div"]},
   {id:"mixed",   cat:"calc", g:[4],         ja:"四則混合（かっこ）",    en:"Order of operations",  gen:uMixed, opts:["paren"]},
-  {id:"bignum",  cat:"calc", g:[4],       ja:"大きい 数",             en:"Large numbers",        gen:uBigNum},
   {id:"dfmix",   cat:"calc", g:[6],         ja:"分数と 小数の 混合計算", en:"Fractions & decimals", gen:uDfMix},
   {id:"daihyo",  cat:"calc", g:[6],         ja:"代表値",                en:"Mean, median, mode",   gen:uDaihyo},
   {id:"prime",   cat:"calc", g:[7],         ja:"素因数分解",            en:"Prime factorisation",  gen:uPrime},
