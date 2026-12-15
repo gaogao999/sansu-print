@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="小3〜中1の算数プリント（計算・図形・文章題）をA4一枚ぶん作って印刷できるページ。日本語／English、学年・単元ミックス対応。">
+<meta name="description" content="小4〜中1の算数プリント（計算・図形・文章題）をA4一枚ぶん作って印刷できるページ。日本語／English、学年・単元ミックス対応。">
 <title>算数プリントメーカー</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%AE%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1059,21 +1059,6 @@ function lab(cx,cy,r,deg,s,size){
   return tx(p[0].toFixed(1), (p[1]+3).toFixed(1), s, "middle", size||9);
 }
 
-/* 円と球（小3） */
-function uCircle3(rand,o){
-  var r = ri(rand,2,12), toD = rand()<0.5;
-  var f = svg(140,96,
-      '<circle cx="70" cy="46" r="34"/>'
-    + '<circle cx="70" cy="46" r="2" fill="currentColor" stroke="none"/>'
-    + (toD ? '<path d="M70 46 H104"/>' + tx(88,41,r+" cm","middle",9)
-             + dash("M70 12 V80") + tx(62,26,"?","end",11)
-           : '<path d="M36 46 H104"/>' + tx(52,41,(r*2)+" cm","middle",9)
-             + dash("M70 46 V12") + tx(62,28,"?","end",11)));
-  return {kind:"fig", key:"c3"+r+toD, fig:f,
-    q: toD ? ask("半径 "+r+"cm の 円の 直径は 何cmですか。","A circle has a radius of "+r+" cm. What is its diameter?")
-           : ask("直径 "+(r*2)+"cm の 円の 半径は 何cmですか。","A circle has a diameter of "+(r*2)+" cm. What is its radius?"),
-    ans: (toD ? r*2 : r)+" cm"};
-}
 /* 長方形・正方形（まわりの長さ・面積） */
 function rectSVG(w,h,unk){
   var d = fitBox(w,h,84,54,28,22), x = 74-d.w/2, y = 44-d.h/2;
@@ -1494,29 +1479,6 @@ function uWArith(rand,o){
         "There are "+a+" "+t.n+". Each of "+b+" children gets "+c+". How many are left?"),
     ct(a-b*c,t.c));
 }
-/* 時こくと時間（小3） */
-function uWTime(rand,o){
-  function hm(H,M){ H=((H-1)%12+12)%12+1; return LANG==="ja" ? H+"時"+(M===0?"":M+"分") : H+":"+(M<10?"0"+M:M); }
-  var h = ri(rand,1,11), m = ri(rand,0,11)*5, d = ri(rand,3,11)*5;
-  var t0 = h*60+m, t1 = t0+d;
-  var k = cyc(["ato","aida","tsuku","mae"],o);
-  if(k==="ato") return W(k,"t"+k+t0+d,
-    ask("いま "+hm(h,m)+"です。"+d+"分 たつと 何時何分ですか。",
-        "It is "+hm(h,m)+". What time will it be "+d+" minutes later?"),
-    hm(Math.floor(t1/60), t1%60));
-  if(k==="aida") return W(k,"t"+k+t0+d,
-    ask(hm(h,m)+" から "+hm(Math.floor(t1/60),t1%60)+" までは 何分間ですか。",
-        "How many minutes are there from "+hm(h,m)+" to "+hm(Math.floor(t1/60),t1%60)+"?"),
-    ask(d+"分間", d+" minutes"));
-  if(k==="tsuku") return W(k,"t"+k+t0+d,
-    ask(hm(h,m)+" に 家を 出て、駅まで "+d+"分 かかります。駅に つくのは 何時何分ですか。",
-        "You leave home at "+hm(h,m)+" and the walk to the station takes "+d+" minutes. What time do you arrive?"),
-    hm(Math.floor(t1/60), t1%60));
-  return W("mae","t"+"mae"+t1+d,
-    ask("いま "+hm(Math.floor(t1/60),t1%60)+"です。"+d+"分前は 何時何分でしたか。",
-        "It is "+hm(Math.floor(t1/60),t1%60)+". What time was it "+d+" minutes ago?"),
-    hm(h,m));
-}
 /* 単位量あたり（小5） */
 function uWUnit(rand,o){
   var k = cyc(["nedan","hanadan","nenpi","komi"],o);
@@ -1892,30 +1854,6 @@ function uSurf(rand,o){
 }
 
 
-/* 二等辺三角形・正三角形（小3）。度（°）は 小4なので 長さで 聞く */
-function uTri3(rand,o){
-  var k = cyc(["name","perim","side"],o);
-  var a = ri(rand,3,12), b = ri(rand,3,12);
-  if(k==="name"){
-    var eq = rand()<0.4, x, y, z;
-    if(eq){ x=y=z=a; } else { x=y=a; z=b; if(z===a) z = a<12 ? a+1 : a-1; if(2*x<=z) return null; }
-    return {kind:"fig", tid:"tri_name", key:"t3n"+x+"_"+y+"_"+z, fig:triSideSVG(x,y,z),
-      q: ask("3つの へんが "+x+"cm、"+y+"cm、"+z+"cm の 三角形です。何三角形ですか。",
-             "A triangle has sides "+x+" cm, "+y+" cm and "+z+" cm. What kind of triangle is it?"),
-      ans: eq ? T("正三角形","equilateral") : T("二等辺三角形","isosceles")};
-  }
-  if(k==="perim"){
-    return {kind:"fig", tid:"tri_perim", key:"t3p"+a, fig:triSideSVG(a,a,a),
-      q: ask("1つの へんが "+a+"cm の 正三角形です。まわりの 長さは 何cmですか。",
-             "An equilateral triangle has sides of "+a+" cm. What is its perimeter?"),
-      ans: (3*a)+" cm"};
-  }
-  var s2 = ri(rand,4,12), base = ri(rand,2,2*s2-1);
-  return {kind:"fig", tid:"tri_side", key:"t3s"+s2+"_"+base, fig:triSideSVG(s2,s2,"?"),
-    q: ask("まわりの 長さが "+(2*s2+base)+"cm、等しい 2つの へんが "+s2+"cm の 二等辺三角形です。のこりの へんは 何cmですか。",
-           "An isosceles triangle has a perimeter of "+(2*s2+base)+" cm and two equal sides of "+s2+" cm. How long is the third side?"),
-    ans: base+" cm"};
-}
 function triSideSVG(x,y,z){
   /* 等しい へんには 同じ 印を つける。正三角形は 3本とも 印を つける
      （2本だけだと 二等辺三角形に 見えて しまう）。 */
@@ -2083,22 +2021,22 @@ function scaleSVG(m){
 }
 
 /* ==========================================================
-   たんげん一覧（小3〜中1）
+   たんげん一覧（小4〜中1。小3 は はずした）
    ========================================================== */
 var UNITS = [
   /* 計算 */
-  {id:"int",     cat:"calc", g:[3,4],       ja:"整数の 四則",           en:"Whole numbers",        gen:uInt,   forms:["yoko","hissan","masu"], ops:1, opts:["digits","carry","div"]},
+  {id:"int",     cat:"calc", g:[4],       ja:"整数の 四則",           en:"Whole numbers",        gen:uInt,   forms:["yoko","hissan","masu"], ops:1, opts:["digits","carry","div"]},
   {id:"mixed",   cat:"calc", g:[4],         ja:"四則混合（かっこ）",    en:"Order of operations",  gen:uMixed, opts:["paren"]},
-  {id:"bignum",  cat:"calc", g:[3,4],       ja:"大きい 数",             en:"Large numbers",        gen:uBigNum},
+  {id:"bignum",  cat:"calc", g:[4],       ja:"大きい 数",             en:"Large numbers",        gen:uBigNum},
   {id:"dfmix",   cat:"calc", g:[6],         ja:"分数と 小数の 混合計算", en:"Fractions & decimals", gen:uDfMix},
   {id:"daihyo",  cat:"calc", g:[6],         ja:"代表値",                en:"Mean, median, mode",   gen:uDaihyo},
   {id:"prime",   cat:"calc", g:[7],         ja:"素因数分解",            en:"Prime factorisation",  gen:uPrime},
-  {id:"hole",    cat:"calc", g:[3,4,5],     ja:"虫食い算（□を もとめる）", en:"Missing numbers", gen:uHole, ops:1, opts:["digits"]},
+  {id:"hole",    cat:"calc", g:[4,5],     ja:"虫食い算（□を もとめる）", en:"Missing numbers", gen:uHole, ops:1, opts:["digits"]},
   {id:"round",   cat:"calc", g:[4],         ja:"がい数（四捨五入）",    en:"Rounding",             gen:uRound},
   {id:"divisor", cat:"calc", g:[5],         ja:"倍数と 約数",           en:"Multiples & factors",  gen:uDivisor},
-  {id:"dec",     cat:"calc", g:[3,4,5],     ja:"小数の 計算",           en:"Decimals",             gen:uDec,   forms:["yoko","hissan"], ops:1, opts:["dec"]},
-  {id:"frac",    cat:"calc", g:[3,4,5,6],   ja:"分数の 計算",           en:"Fractions",            gen:uFrac,  ops:1, opts:["frac"]},
-  {id:"unit",    cat:"calc", g:[3,4,5],     ja:"単位の かんさん",       en:"Unit conversion",      gen:uUnit},
+  {id:"dec",     cat:"calc", g:[4,5],     ja:"小数の 計算",           en:"Decimals",             gen:uDec,   forms:["yoko","hissan"], ops:1, opts:["dec"]},
+  {id:"frac",    cat:"calc", g:[4,5,6],   ja:"分数の 計算",           en:"Fractions",            gen:uFrac,  ops:1, opts:["frac"]},
+  {id:"unit",    cat:"calc", g:[4,5],     ja:"単位の かんさん",       en:"Unit conversion",      gen:uUnit},
   {id:"ratioc",  cat:"calc", g:[5],         ja:"割合・百分率",          en:"Percentages",          gen:uRatioC},
   {id:"hi",      cat:"calc", g:[6],         ja:"比",                    en:"Ratios",               gen:uHi},
   {id:"letter",  cat:"calc", g:[6,7],       ja:"文字と 式",             en:"Algebraic expressions",gen:uLetter},
@@ -2106,14 +2044,12 @@ var UNITS = [
   {id:"neg",     cat:"calc", g:[7],         ja:"正負の数",              en:"Positive & negative numbers", gen:uNeg, ops:1, opts:["neg"]},
   {id:"eq",      cat:"calc", g:[7],         ja:"一次方程式",            en:"Linear equations",     gen:uEq,    opts:["eq"]},
   /* 図形 */
-  {id:"tri3",    cat:"fig",  g:[3],         ja:"二等辺三角形・正三角形", en:"Triangles",           gen:uTri3},
   {id:"quad4",   cat:"fig",  g:[4],         ja:"垂直・平行と 四角形",   en:"Quadrilaterals",       gen:uQuad4},
   {id:"poly5",   cat:"fig",  g:[5],         ja:"多角形・正多角形",      en:"Polygons",             gen:uPoly5},
   {id:"sym6",    cat:"fig",  g:[6],         ja:"線対称・点対称",        en:"Symmetry",             gen:uSym6},
   {id:"scale6",  cat:"fig",  g:[6],         ja:"拡大図・縮図",          en:"Scale drawings",       gen:uScale6},
   {id:"surf7",   cat:"fig",  g:[7],         ja:"立体の 表面積",         en:"Surface area",         gen:uSurf},
-  {id:"circle3", cat:"fig",  g:[3],         ja:"円と 球",               en:"Circles & spheres",    gen:uCircle3},
-  {id:"perim",   cat:"fig",  g:[3,4],       ja:"まわりの 長さ",         en:"Perimeter",            gen:uPerim},
+  {id:"perim",   cat:"fig",  g:[4],       ja:"まわりの 長さ",         en:"Perimeter",            gen:uPerim},
   {id:"arect",   cat:"fig",  g:[4],         ja:"長方形・正方形の 面積", en:"Area of rectangles",   gen:uARect},
   {id:"angle4",  cat:"fig",  g:[4],         ja:"角の 大きさ",           en:"Angles",               gen:uAngle4},
   {id:"atri",    cat:"fig",  g:[5],         ja:"三角形・四角形の 面積", en:"Area of triangles",    gen:uATri},
@@ -2126,8 +2062,7 @@ var UNITS = [
   {id:"sector",  cat:"fig",  g:[7],         ja:"おうぎ形",              en:"Sectors",              gen:uSector},
   {id:"vol7",    cat:"fig",  g:[7],         ja:"円柱・円すいの 体積",   en:"Cylinders & cones",    gen:uVol7},
   /* 文章題 */
-  {id:"warith",  cat:"word", g:[3,4],       ja:"四則の 文章題",         en:"Word problems (+ − × ÷)", gen:uWArith},
-  {id:"wtime",   cat:"word", g:[3],         ja:"時こくと 時間",         en:"Time",                 gen:uWTime},
+  {id:"warith",  cat:"word", g:[4],       ja:"四則の 文章題",         en:"Word problems (+ − × ÷)", gen:uWArith},
   {id:"wunit",   cat:"word", g:[5],         ja:"単位量あたり",          en:"Per-unit quantities",  gen:uWUnit},
   {id:"wspeed",  cat:"word", g:[5],         ja:"速さ",                  en:"Speed, distance, time",gen:uWSpeed},
   {id:"wratio",  cat:"word", g:[5],         ja:"割合の 文章題",         en:"Percentage problems",  gen:uWRatio},
@@ -3084,7 +3019,7 @@ function fillCount(exact){
   }).join("");
 }
 function fillGrades(){
-  document.getElementById("grade").innerHTML = [3,4,5,6,7].map(function(g){
+  document.getElementById("grade").innerHTML = [4,5,6,7].map(function(g){
     return '<button type="button" data-v="'+g+'" aria-pressed="'
       + (state.grades.indexOf(g)>=0) + '">'+GRADENAME[g].ja+'</button>';
   }).join("");
@@ -3234,7 +3169,7 @@ function clean(){
   function pickOne(v,list,def){ return list.indexOf(v)>=0 ? v : def; }
   function num(v,lo2,hi2,def){ v = Math.floor(Number(v)); return (isFinite(v)&&v>=lo2&&v<=hi2) ? v : def; }
   st.grades = (Array.isArray(st.grades)?st.grades:[]).map(Number)
-    .filter(function(g){ return [3,4,5,6,7].indexOf(g)>=0; });
+    .filter(function(g){ return [4,5,6,7].indexOf(g)>=0; });   /* 小3 は はずした */
   if(!st.grades.length) st.grades = [4];
   st.cats = (Array.isArray(st.cats)?st.cats:[]).filter(function(c){
     return CATS.some(function(x){ return x.id===c; }); });
@@ -3331,7 +3266,7 @@ function bindCheck(id,key){
 function fromURL(){
   try{
     var p = new URLSearchParams(location.search), g = Number(p.get("g")), u = p.get("u");
-    if([3,4,5,6,7].indexOf(g)>=0) state.grades = [g];
+    if([4,5,6,7].indexOf(g)>=0) state.grades = [g];
     var un = u && unitOf(u);
     if(un){
       state.units = [un.id];

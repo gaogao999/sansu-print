@@ -680,26 +680,26 @@ function askPersist(){
    「約数」や「整数の わり算」が 崩れていれば、そちらを 先に 指す。
    ========================================================== */
 var U = {
-  int:{ja:"整数の 四則",g:[3,4],c:"calc"}, hole:{ja:"虫食い算",g:[3,4,5],c:"calc"},
+  int:{ja:"整数の 四則",g:[4],c:"calc"}, hole:{ja:"虫食い算",g:[4,5],c:"calc"},
   mixed:{ja:"四則混合（かっこ）",g:[4],c:"calc"}, round:{ja:"がい数",g:[4],c:"calc"},
-  bignum:{ja:"大きい 数",g:[3,4],c:"calc"}, dfmix:{ja:"分数と 小数の 混合計算",g:[6],c:"calc"},
+  bignum:{ja:"大きい 数",g:[4],c:"calc"}, dfmix:{ja:"分数と 小数の 混合計算",g:[6],c:"calc"},
   daihyo:{ja:"代表値",g:[6],c:"calc"}, prime:{ja:"素因数分解",g:[7],c:"calc"},
-  tri3:{ja:"二等辺三角形・正三角形",g:[3],c:"fig"}, quad4:{ja:"垂直・平行と 四角形",g:[4],c:"fig"},
+  tri3:{ja:"二等辺三角形・正三角形",g:[],c:"fig"}, quad4:{ja:"垂直・平行と 四角形",g:[4],c:"fig"},
   poly5:{ja:"多角形・正多角形",g:[5],c:"fig"}, sym6:{ja:"線対称・点対称",g:[6],c:"fig"},
   scale6:{ja:"拡大図・縮図",g:[6],c:"fig"}, surf7:{ja:"立体の 表面積",g:[7],c:"fig"},
-  divisor:{ja:"倍数と 約数",g:[5],c:"calc"}, dec:{ja:"小数の 計算",g:[3,4,5],c:"calc"},
-  frac:{ja:"分数の 計算",g:[3,4,5,6],c:"calc"}, unit:{ja:"単位の かんさん",g:[3,4,5],c:"calc"},
+  divisor:{ja:"倍数と 約数",g:[5],c:"calc"}, dec:{ja:"小数の 計算",g:[4,5],c:"calc"},
+  frac:{ja:"分数の 計算",g:[4,5,6],c:"calc"}, unit:{ja:"単位の かんさん",g:[4,5],c:"calc"},
   ratioc:{ja:"割合・百分率",g:[5],c:"calc"}, hi:{ja:"比",g:[6],c:"calc"},
   letter:{ja:"文字と 式",g:[6,7],c:"calc"}, prop:{ja:"比例と 反比例",g:[5,6,7],c:"calc"},
   neg:{ja:"正負の数",g:[7],c:"calc"}, eq:{ja:"一次方程式",g:[7],c:"calc"},
-  circle3:{ja:"円と 球",g:[3],c:"fig"}, perim:{ja:"まわりの 長さ",g:[3,4],c:"fig"},
+  circle3:{ja:"円と 球",g:[],c:"fig"}, perim:{ja:"まわりの 長さ",g:[4],c:"fig"},
   arect:{ja:"長方形・正方形の 面積",g:[4],c:"fig"}, angle4:{ja:"角の 大きさ",g:[4],c:"fig"},
   atri:{ja:"三角形・四角形の 面積",g:[5],c:"fig"}, angle5:{ja:"三角形・四角形の 角",g:[5],c:"fig"},
   circum:{ja:"円周",g:[5],c:"fig"}, vol5:{ja:"直方体の 体積",g:[5],c:"fig"},
   acirc:{ja:"円の 面積",g:[6],c:"fig"}, vol6:{ja:"角柱・円柱の 体積",g:[6],c:"fig"},
   angle7:{ja:"平行線と 角",g:[7],c:"fig"}, sector:{ja:"おうぎ形",g:[7],c:"fig"},
   vol7:{ja:"円柱・円すいの 体積",g:[7],c:"fig"},
-  warith:{ja:"四則の 文章題",g:[3,4],c:"word"}, wtime:{ja:"時こくと 時間",g:[3],c:"word"},
+  warith:{ja:"四則の 文章題",g:[4],c:"word"}, wtime:{ja:"時こくと 時間",g:[],c:"word"},
   wunit:{ja:"単位量あたり",g:[5],c:"word"}, wspeed:{ja:"速さ",g:[5],c:"word"},
   wratio:{ja:"割合の 文章題",g:[5],c:"word"}, waverage:{ja:"平均",g:[5],c:"word"},
   wfrac:{ja:"分数の 文章題",g:[6],c:"word"}, whi:{ja:"比の 文章題",g:[6],c:"word"},
@@ -714,7 +714,7 @@ var PRE = {
   vol5:["arect"], acirc:["circum"], vol6:["vol5","acirc"], angle7:["angle5"],
   sector:["acirc"], vol7:["vol6"],
   bignum:["int"], dfmix:["frac","dec"], daihyo:["dec"], prime:["int","divisor"],
-  tri3:["int"], quad4:["tri3"], poly5:["angle5"], sym6:["poly5"],
+  quad4:["int"], poly5:["angle5"], sym6:["poly5"],
   scale6:["ratioc"], surf7:["vol6","circum"],
   warith:["int"], wunit:["int"], wspeed:["wunit"], wratio:["ratioc"],
   waverage:["int"], wfrac:["frac"], whi:["hi"], wcase:["int"], weq:["eq"]
@@ -818,7 +818,8 @@ function isCalc(id){ return !U[id] || U[id].c==="calc"; }
 /* すすめる 問題数は、その 単元の 出しかたで 実際に えらべる 数に あわせる */
 function nFor(id){ return (U[id] && U[id].c==="calc") ? 20 : 12; }
 function linkTo(id, g, extra){
-  var u = U[id]; if(!u) return null;
+  /* 小3 だけの 単元（三角形・円と球・時こく）は もう 刷れない ので つながない */
+  var u = U[id]; if(!u || !u.g.length) return null;
   var gg = g && u.g.indexOf(g)>=0 ? g : u.g[u.g.length-1];
   return "./index.html?g="+gg+"&u="+encodeURIComponent(id)+(extra||"");
 }
@@ -982,7 +983,7 @@ function levelOf(recs){
     x.n++; if(q.ok) x.ok++;
     if(q.unit) x.u[q.unit] = (x.u[q.unit]||0) + 1;
   }); });
-  var rows = [3,4,5,6,7].map(function(g){
+  var rows = [4,5,6,7].map(function(g){      /* 小3 は プリントから はずした */
     var all = unitsOfGrade(g), x = by[g];
     if(!x) return {g:g, st:"none", n:0, ok:0, r:0, tried:0, all:all.length, rest:all};
     /* 前に 刷った 紙には、いまは その学年に 無い 単元が 入って いる ことが
