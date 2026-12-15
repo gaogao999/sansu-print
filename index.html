@@ -2703,6 +2703,7 @@ function sheetKind(){
   return f.indexOf(state.type)>=0 ? state.type : f[0];
 }
 var trimmed = false, probed = false, colCap = 0, lastQs = null, lastSets = [];
+var unitsCleared = false;          /* 「ぜんぶ はずす」を おした（保存は しない。開きなおすと 1つ えらぶ） */
 /* 何まいも 続けて 刷る ときの k まい目の 種（プリント No.）。
    1まい目は いまの No.、2まい目からは そこから きまった 数ずつ ずらす。
    同じ No. を 入れれば 同じ 紙に もどる ので、QR と 採点は 1まいずつ 合う。 */
@@ -3037,8 +3038,10 @@ function fillCats(){
 }
 function fillUnits(){
   var vis = visibleUnits(), all = vis.length>0 && vis.every(function(u){ return state.units.indexOf(u.id)>=0; });
-  var h = '<button type="button" class="all" data-v="*" aria-pressed="'+all+'">'
-        + (all ? "ぜんぶ はずす" : "ぜんぶ えらぶ")+'</button>';
+  /* 「ぜんぶ えらぶ」と「ぜんぶ はずす」は いつも 両方 出す。
+     はずして から えらびなおす と、ほしい 単元だけ の ミックスが 作りやすい。 */
+  var h = '<button type="button" class="all" data-v="*" aria-pressed="'+all+'">ぜんぶ えらぶ</button>'
+        + '<button type="button" class="all" data-v="-" aria-pressed="'+(state.units.length===0)+'">ぜんぶ はずす</button>';
   h += vis.map(function(u){
     var gs = gradeSpan(gradesFor(u),"ja");
     return '<button type="button" data-v="'+u.id+'" aria-pressed="'+(state.units.indexOf(u.id)>=0)+'">'
@@ -3059,7 +3062,8 @@ function syncUI(){
   st.units = st.units.filter(function(id){
     return vis.some(function(u){ return u.id===id; });
   });
-  if(!st.units.length && vis.length) st.units = [vis[0].id];
+  /* 「ぜんぶ はずす」の あとは 空の まま に して おく（ほかの ときは 1つ えらぶ） */
+  if(!st.units.length && vis.length && !unitsCleared) st.units = [vis[0].id];
   fillGrades(); fillCats(); fillUnits();
   [].forEach.call(document.querySelectorAll("#lang button"),function(b){
     b.setAttribute("aria-pressed", b.dataset.v===st.lang ? "true":"false"); });
@@ -3333,11 +3337,13 @@ document.addEventListener("DOMContentLoaded", function(){
   document.getElementById("unit").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
     if(b.dataset.v==="*"){
-      var vis = visibleUnits();
-      var all = vis.every(function(u){ return state.units.indexOf(u.id)>=0; });
-      state.units = all ? [vis[0].id] : vis.map(function(u){ return u.id; });
-      if(!all) state.mixmode = true;
+      state.units = visibleUnits().map(function(u){ return u.id; });
+      state.mixmode = true; unitsCleared = false;
+    } else if(b.dataset.v==="-"){
+      /* ぜんぶ はずす。つぎに おした 単元から 足して いける ように 「まぜて えらぶ」に する */
+      state.units = []; state.mixmode = true; unitsCleared = true;
     } else {
+      unitsCleared = false;
       var add = state.mixmode ? !(e.shiftKey||e.metaKey||e.ctrlKey) : (e.shiftKey||e.metaKey||e.ctrlKey);
       if(add) toggle(state.units, b.dataset.v, true);
       else state.units = [b.dataset.v];
