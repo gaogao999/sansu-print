@@ -358,7 +358,7 @@ label.c span small{display:block;font-size:11px;color:var(--ink2);line-height:1.
 
   <div class="grp" id="g-unit">
     <span class="lb"><span>たんげん <em id="unitcount"></em></span>
-      <button type="button" class="mini" id="mixmode" aria-pressed="false">まぜて えらぶ</button></span>
+      <em>おすたびに つける・はずす</em></span>
     <div class="chips units" id="unit"></div>
   </div>
 
@@ -2106,7 +2106,7 @@ var state = {
   grades:[4], cats:["calc","fig","word"], units:["int"], lang:"ja",
   type:"hissan", ops:["/"], da:3, db:2, carry:"any", divmode:"rem",
   dp:1, fd:"diff", paren:true, negparen:true, eqform:"any",
-  count:12, cols:"auto", mixmode:false, countAuto:false, tmin:3,
+  count:12, cols:"auto", countAuto:false, tmin:3,
   title:"", titleDirty:false, namerow:true, mside:"r", mkind:"int", pscale:0.8, nsheets:1, carry:"any",
   seed:Math.floor(Math.random()*9000)+1000
 };
@@ -3038,8 +3038,7 @@ function fillCats(){
 }
 function fillUnits(){
   var vis = visibleUnits(), all = vis.length>0 && vis.every(function(u){ return state.units.indexOf(u.id)>=0; });
-  /* 「ぜんぶ えらぶ」と「ぜんぶ はずす」は いつも 両方 出す。
-     はずして から えらびなおす と、ほしい 単元だけ の ミックスが 作りやすい。 */
+  /* 「ぜんぶ えらぶ」と「ぜんぶ はずす」は いつも 両方 出す。 */
   var h = '<button type="button" class="all" data-v="*" aria-pressed="'+all+'">ぜんぶ えらぶ</button>'
         + '<button type="button" class="all" data-v="-" aria-pressed="'+(state.units.length===0)+'">ぜんぶ はずす</button>';
   h += vis.map(function(u){
@@ -3050,9 +3049,6 @@ function fillUnits(){
   document.getElementById("unit").innerHTML = h;
   var n = chosenUnits().length;
   document.getElementById("unitcount").textContent = n>1 ? n+"つ ミックス中" : "";
-  var mm = document.getElementById("mixmode");
-  mm.setAttribute("aria-pressed", state.mixmode ? "true":"false");
-  mm.textContent = state.mixmode ? "まぜて えらぶ 中" : "まぜて えらぶ";
 }
 function syncUI(){
   var st = state;
@@ -3192,7 +3188,7 @@ function clean(){
   st.da = num(st.da,1,4,2); st.db = num(st.db,1,4,1);
   st.dp = num(st.dp,1,2,1); st.count = num(st.count,1,120,12);
   st.seed = num(st.seed,1,99999,1234);
-  ["paren","negparen","namerow","titleDirty","mixmode","countAuto"].forEach(function(k){
+  ["paren","negparen","namerow","titleDirty","countAuto"].forEach(function(k){
     st[k] = !!st[k];
   });
   /* 前に 5分・10分 を えらんで いた 保存は 3分に する */
@@ -3215,7 +3211,7 @@ function load(){
     if(!raw) return;
     var o = JSON.parse(raw);
     ["lang","type","da","db","carry","divmode","dp","fd","paren","negparen","eqform",
-     "count","cols","mixmode","countAuto","tmin","title","titleDirty","namerow","lefty","mside",
+     "count","cols","countAuto","tmin","title","titleDirty","namerow","lefty","mside",
      "mkind","pscale","nsheets"].forEach(function(k){
       if(o[k]!==undefined) state[k] = o[k];
     });
@@ -3274,7 +3270,6 @@ function fromURL(){
     var un = u && unitOf(u);
     if(un){
       state.units = [un.id];
-      state.mixmode = false;
       if(state.cats.indexOf(un.cat)<0) state.cats.push(un.cat);
       if(state.grades.filter(function(x){ return un.g.indexOf(x)>=0; }).length===0)
         state.grades = [un.g[un.g.length-1]];
@@ -3336,23 +3331,17 @@ document.addEventListener("DOMContentLoaded", function(){
   });
   document.getElementById("unit").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
+    /* 単元は おすたびに つける・はずす だけ（前の 単元は 外れない）。
+       前は「まぜて えらぶ」を 先に おさないと 入れかわって いて、スマホで えらびにくかった。 */
     if(b.dataset.v==="*"){
       state.units = visibleUnits().map(function(u){ return u.id; });
-      state.mixmode = true; unitsCleared = false;
     } else if(b.dataset.v==="-"){
-      /* ぜんぶ はずす。つぎに おした 単元から 足して いける ように 「まぜて えらぶ」に する */
-      state.units = []; state.mixmode = true; unitsCleared = true;
+      state.units = [];
     } else {
-      unitsCleared = false;
-      var add = state.mixmode ? !(e.shiftKey||e.metaKey||e.ctrlKey) : (e.shiftKey||e.metaKey||e.ctrlKey);
-      if(add) toggle(state.units, b.dataset.v, true);
-      else state.units = [b.dataset.v];
+      toggle(state.units, b.dataset.v, false);
     }
+    unitsCleared = state.units.length===0;      /* 0こ に した ときは 空の まま に する */
     state.titleDirty = false; update();
-  });
-  document.getElementById("mixmode").addEventListener("click", function(){
-    state.mixmode = !state.mixmode;
-    update();
   });
   document.getElementById("lang").addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b) return;
